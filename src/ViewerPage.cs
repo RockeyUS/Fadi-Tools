@@ -659,17 +659,21 @@ namespace FileConverter
                 using (Pen guide = new Pen(Color.FromArgb(230, 255, 255, 255), 1f) { DashStyle = DashStyle.Dash })
                 using (Pen under = new Pen(Color.FromArgb(120, 0, 0, 0), 3f))
                 {
-                    if (snapX) { g.DrawLine(under, r.X + r.Width / 2, r.Y, r.X + r.Width / 2, r.Bottom); g.DrawLine(guide, r.X + r.Width / 2, r.Y, r.X + r.Width / 2, r.Bottom); }
-                    if (snapY) { g.DrawLine(under, r.X, r.Y + r.Height / 2, r.Right, r.Y + r.Height / 2); g.DrawLine(guide, r.X, r.Y + r.Height / 2, r.Right, r.Y + r.Height / 2); }
+                    // cut to the screen first: zoomed in, a guide can be far longer than GDI+ can dash (Out of memory)
+                    if (snapX) { PointF a = new PointF(r.X + r.Width / 2, r.Y), b = new PointF(r.X + r.Width / 2, r.Bottom); SafeDraw.Line(g, under, a, b); SafeDraw.Line(g, guide, a, b); }
+                    if (snapY) { PointF a = new PointF(r.X, r.Y + r.Height / 2), b = new PointF(r.Right, r.Y + r.Height / 2); SafeDraw.Line(g, under, a, b); SafeDraw.Line(g, guide, a, b); }
                 }
             if (SelectedLayer >= 0 && SelectedLayer < Layers.Count && !CropMode && Shown(SelectedLayer))
             {
                 RectangleF b = Layers[SelectedLayer].Bounds;
                 RectangleF sr = new RectangleF(r.X + b.X * k, r.Y + b.Y * k, b.Width * k, b.Height * k);
-                using (GraphicsPath sp = Theme.Round(sr, Theme.S(6)))
+                using (Pen dark = new Pen(Color.FromArgb(130, 0, 0, 0), 3f))
+                using (Pen p = new Pen(Color.White, 1.5f) { DashStyle = DashStyle.Dash })
                 {
-                    using (Pen dark = new Pen(Color.FromArgb(130, 0, 0, 0), 3f)) g.DrawPath(dark, sp);
-                    using (Pen p = new Pen(Color.White, 1.5f) { DashStyle = DashStyle.Dash }) g.DrawPath(p, sp);
+                    // far bigger than the screen (zoomed in on a big layer): plain corners, cut to the screen, as GDI+
+                    // can't dash a frame that long (Out of memory); the rounded corners are off screen then anyway
+                    if (SafeDraw.Huge(g, sr)) { SafeDraw.Rect(g, dark, sr); SafeDraw.Rect(g, p, sr); }
+                    else using (GraphicsPath sp = Theme.Round(sr, Theme.S(6))) { g.DrawPath(dark, sp); g.DrawPath(p, sp); }
                 }
                 float hs = Theme.S(10);
                 foreach (PointF c in new[] { new PointF(sr.X, sr.Y), new PointF(sr.Right, sr.Y), new PointF(sr.X, sr.Bottom), new PointF(sr.Right, sr.Bottom) })

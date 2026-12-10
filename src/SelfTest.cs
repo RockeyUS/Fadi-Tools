@@ -112,6 +112,50 @@ namespace FileConverter
                 if (bad.Count > 0) Log("        " + string.Join(", ", bad.ToArray()));
                 return bad.Count == 0;
             });
+            Check("drawing: a dashed line far bigger than the screen is drawn (no Out of memory)", () =>
+            {
+                using (Bitmap bm = new Bitmap(200, 200))
+                using (Graphics g = Graphics.FromImage(bm))
+                using (Pen p = new Pen(Color.Black, 1f) { DashPattern = new float[] { 4, 4 }, DashOffset = 3 })
+                {
+                    SafeDraw.Line(g, p, new PointF(-5e6f, 50), new PointF(5e6f, 50));
+                    SafeDraw.Line(g, p, new PointF(60, -5e6f), new PointF(60, 5e6f));
+                    SafeDraw.Rect(g, p, new RectangleF(-5e6f, -5e6f, 1e7f, 1e7f));
+                    SafeDraw.Line(g, p, new PointF(float.NaN, 0), new PointF(10, 10));
+                    return p.DashOffset == 3;
+                }
+            });
+            Check("drawing: a dashed line cut to the screen keeps its dashes where they were", () =>
+            {
+                // the same line drawn whole and cut short at the left: the visible part must match pixel for pixel
+                Func<bool, int[]> draw = cut =>
+                {
+                    using (Bitmap bm = new Bitmap(300, 40))
+                    using (Graphics g = Graphics.FromImage(bm))
+                    using (Pen p = new Pen(Color.Black, 1f) { DashPattern = new float[] { 4, 4 }, DashOffset = 3 })
+                    {
+                        g.Clear(Color.White);
+                        if (cut) { g.SetClip(new Rectangle(0, 0, 300, 40)); SafeDraw.Line(g, p, new PointF(-1003, 20), new PointF(290, 20)); }
+                        else
+                        {
+                            // drawn whole on a wide picture, then the part that matches the small one is read back
+                            using (Bitmap wide = new Bitmap(1400, 40))
+                            using (Graphics gw = Graphics.FromImage(wide))
+                            {
+                                gw.Clear(Color.White);
+                                gw.DrawLine(p, new PointF(0, 20), new PointF(1293, 20));
+                                g.DrawImageUnscaled(wide, -1003, 0);
+                            }
+                        }
+                        int[] row = new int[280];
+                        for (int x = 0; x < row.Length; x++) row[x] = bm.GetPixel(x, 20).R;
+                        return row;
+                    }
+                };
+                int[] whole = draw(false), cutRow = draw(true);
+                for (int x = 0; x < whole.Length; x++) if (whole[x] != cutRow[x]) return false;
+                return true;
+            });
             Check("copy text: a ] read as 1 is fixed", () => Ocr.FixBrackets("[Total Mark for this Assignment is 81") == "[Total Mark for this Assignment is 8]");
             Check("copy text: real numbers are left alone", () => Ocr.FixBrackets("[Note 1") == "[Note 1" && Ocr.FixBrackets("(see page 41") == "(see page 41");
             Check("searchable PDF: the hidden text layer is written", () =>

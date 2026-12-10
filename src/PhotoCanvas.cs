@@ -180,12 +180,17 @@ namespace FileConverter
             using (Pen black = new Pen(Color.Black, 1f) { DashPattern = new float[] { 4, 4 }, DashOffset = antPhase })
             {
                 SmoothingMode sm = g.SmoothingMode; g.SmoothingMode = SmoothingMode.None;
-                foreach (PointF[] s in antSegs)
+                try
                 {
-                    PointF a = new PointF(s[0].X + Pan.X, s[0].Y + Pan.Y), b = new PointF(s[1].X + Pan.X, s[1].Y + Pan.Y);
-                    g.DrawLine(white, a, b); g.DrawLine(black, a, b);
+                    // cut to the screen first: at a deep zoom an edge can be far longer than GDI+ can dash (Out of memory)
+                    foreach (PointF[] s in antSegs)
+                    {
+                        PointF a = new PointF(s[0].X + Pan.X, s[0].Y + Pan.Y), b = new PointF(s[1].X + Pan.X, s[1].Y + Pan.Y);
+                        SafeDraw.Line(g, white, a, b); SafeDraw.Line(g, black, a, b);
+                    }
                 }
-                g.SmoothingMode = sm;
+                catch (OutOfMemoryException) { }   // GDI+ says this for any drawing it can't do: skip the ants this time
+                finally { g.SmoothingMode = sm; }
             }
         }
 

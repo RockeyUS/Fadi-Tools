@@ -565,7 +565,7 @@ namespace FileConverter
                         using (SolidBrush hb = new SolidBrush(Color.FromArgb(28, Theme.AccentColor))) g.FillRectangle(hb, s);
                         using (Pen hp = new Pen(Theme.AccentColor, 1.5f)) g.DrawRectangle(hp, s.X, s.Y, s.Width, s.Height);
                     }
-                    else using (Pen lp = new Pen(Color.FromArgb(70, Theme.AccentColor), 1f) { DashPattern = new float[] { 3, 3 } }) g.DrawRectangle(lp, s.X, s.Y, s.Width, s.Height);
+                    else using (Pen lp = new Pen(Color.FromArgb(70, Theme.AccentColor), 1f) { DashPattern = new float[] { 3, 3 } }) SafeDraw.Rect(g, lp, s);
                 }
             foreach (TextEdit te in Edits)
             {
@@ -578,7 +578,7 @@ namespace FileConverter
             {
                 RectangleF s = ToScreen(dragBox);
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(60, 255, 255, 255))) g.FillRectangle(b, s);
-                using (Pen p = new Pen(Theme.AccentColor, 1.5f) { DashPattern = new float[] { 4, 3 } }) g.DrawRectangle(p, s.X, s.Y, s.Width, s.Height);
+                using (Pen p = new Pen(Theme.AccentColor, 1.5f) { DashPattern = new float[] { 4, 3 } }) SafeDraw.Rect(g, p, s);
             }
             g.ResetClip();
             if (status != null)
